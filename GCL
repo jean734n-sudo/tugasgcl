@@ -1,0 +1,106 @@
+import random
+
+def run_gcl_simulation(B1_val, B2_val, B_val_func):
+    """
+    Mensimulasikan eksekusi GCL:
+    if B1 -> x := 1 [] B2 -> y := 2 fi
+    do B -> x := x + 1 od
+
+    Parameter:
+    B1_val (bool): Nilai kondisi B1.
+    B2_val (bool): Nilai kondisi B2.
+    B_val_func (function): Fungsi yang mengembalikan nilai B (boolean) berdasarkan x.
+    """
+    print("--- Simulasi GCL Dimulai ---")
+    x = 0  # Inisialisasi awal variabel
+    y = 0
+
+    # ==================================
+    # 1. Pemilihan Bersyarat (if ... fi)
+    # ==================================
+    print("\n[STEP 1: Pemilihan Bersyarat (if ... fi)]")
+
+    # Tentukan guards yang benar
+    enabled_guards = []
+    if B1_val:
+        enabled_guards.append("B1")
+    if B2_val:
+        enabled_guards.append("B2")
+
+    if not enabled_guards:
+        # Kasus: Tidak ada guard yang benar (Abort/Skip)
+        print("❌ Tidak ada guard yang benar (B1 dan B2 salah). 'if' dilewati.")
+    
+    else:
+        # Kasus: Satu atau lebih guard benar (Non-deterministik)
+        chosen_guard = random.choice(enabled_guards)
+        print(f"✅ Guard yang Benar: {', '.join(enabled_guards)}")
+        print(f"⭐ Guard yang Dipilih Secara Acak: {chosen_guard}")
+
+        if chosen_guard == "B1":
+            x = 1
+            print(f"-> Aksi: x := 1 (x sekarang = {x})")
+        elif chosen_guard == "B2":
+            y = 2
+            print(f"-> Aksi: y := 2 (y sekarang = {y})")
+
+    # ===============================
+    # 2. Perulangan (do ... od)
+    # ===============================
+    print("\n[STEP 2: Perulangan (do ... od)]")
+    
+    iteration = 0
+    # Selama kondisi B_val_func(x) benar, ulangi
+    while B_val_func(x):
+        iteration += 1
+        print(f"  [Iterasi {iteration}]")
+        print(f"  * Kondisi B ({B_val_func.__name__}({x})) bernilai True.")
+        
+        # Aksi: x := x + 1
+        x = x + 1
+        print(f"  * Aksi: x := x + 1 (x sekarang = {x})")
+
+        # Batas keamanan agar loop tidak tak terbatas dalam simulasi
+        if iteration >= 10:
+            print("🚨 Batas 10 iterasi tercapai. Menghentikan loop.")
+            break
+    
+    if not B_val_func(x):
+        print(f"✅ Kondisi B ({B_val_func.__name__}({x})) bernilai False. Loop berhenti.")
+
+
+    # ===============================
+    # 3. Hasil Akhir
+    # ===============================
+    print("\n--- Hasil Akhir ---")
+    print(f"Nilai akhir x: {x}")
+    print(f"Nilai akhir y: {y}")
+    print("---------------------")
+
+
+# ----------------------------------------------------------------------
+# Contoh Kasus untuk menjalankan Script
+# ----------------------------------------------------------------------
+
+# Definisikan Kondisi Boolean (Guard B)
+def B_less_than_5(x):
+    """Contoh Guard B: True jika x < 5"""
+    return x < 5
+
+# Kasus 1: B1 True, B2 True (Menunjukkan Non-Determinisme)
+print(">>> KASUS 1: B1=True, B2=True, B(x < 5) <<<")
+run_gcl_simulation(
+    B1_val=True, 
+    B2_val=True, 
+    B_val_func=B_less_than_5
+)
+
+print("\n" + "="*50 + "\n")
+
+# Kasus 2: B1 True, B2 False (Perilaku Deterministik di 'if')
+print(">>> KASUS 2: B1=True, B2=False, B(x < 5) <<<")
+run_gcl_simulation(
+    B1_val=True, 
+    B2_val=False, 
+    B_val_func=B_less_than_5
+)
